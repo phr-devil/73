@@ -1,0 +1,44 @@
+# ---- Python bytecode / caches -------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# ---- test / coverage / type-checker caches ------------------------------
+.pytest_cache/
+.cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+
+# ---- virtual environments ----------------------------------------------
+.venv/
+venv/
+ENV/
+env/
+
+# ---- editors / IDEs -----------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---- OS noise -----------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- logs / temporaries -------------------------------------------------
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# ---- local agent workspace (not part of the deliverable) ----------------
+.workbuddy/

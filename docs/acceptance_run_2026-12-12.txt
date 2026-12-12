@@ -1,0 +1,128 @@
+==================================================================================
+ GC-Global acceptance  |  python 3.13.14  numpy 2.5.4  scipy 1.18.1
+ Theorem-3 alignment: component-level Codazzi drift (no eigen-transport,
+ no branch label, no reference axis). Branch selection is a *result* of the
+ C-space intersection, never an input assumption.
+==================================================================================
+
+[1/5] Oblique non-uniform bend -- 37 deg frame, Y12 != 0 everywhere, M=12
+      no branch_selection, no ref_axis: C comes from the intersection alone
+  checks
+    [PASS] oblique_Y12_nonzero
+    [PASS] principal_axis_at_37deg
+    [PASS] field_is_nonuniform
+    [PASS] gate_ok
+    [PASS] status_certified
+    [PASS] C_unique_without_alignment
+    [PASS] q_covered_100pct
+    [PASS] q_envelope_holds_exact_eigenvalue
+    [PASS] F_covered
+    [PASS] centroid_covered
+    [PASS] verdict_separated
+    [PASS] envelope_tight
+    [PASS] arc_premise_holds
+    [PASS] fraction_audit_ok
+    nodes                    144  (M=12)
+    |Y12| min                4.8036e-02   (non-zero at every node)
+    principal angle          [36.99, 37.02] deg
+    q_true range             [0.5500, 2.0215]
+    spectral gap min         0.1000   (two genuinely distinct branches)
+    C_global                 [0.617824708, 0.618424708]  width 6.00e-04  (1 component)
+    C_true (root)            0.618085626
+    certified band (max)     6.00e-04  (delta_tot = 3.0e-04)
+    F bounds                 [4.185735, 4.238387]   F_true = 4.211551
+    centroid box x           [0.489569, 0.496610]   x_true = 0.493082
+    centroid box y           [0.493180, 0.500205]   y_true = 0.496694
+    J_UB                     -0.993782
+    frame                    159.5 ms total / 14.4 ms core (M1-M3) / 6 LPs
+    Codazzi budget           curl_max 2.669e-03 <= plaquette budget 1.623e-02  (healthy=True)
+    rational audit           covered 144/144, exact-eigenvalue 144/144, arc violations 0
+
+[2/5] Scaling benchmark -- M in [4, 8, 12, 16]
+  checks
+    [PASS] core_ms_under_120
+    [PASS] monotone_core
+    [PASS] no_frame_falsified
+    [PASS] resolved_when_resolved
+    [PASS] bf_exponent_near_4
+       M  nodes status                 M1 ms   M2-M3 ms    core ms        LP ms  BF(worst) ms
+       4     16 AMBIGUOUS_BRANCHES      1.14       0.48       1.72          8.6           0.0
+       8     64 CERTIFIED               4.28       1.31       5.64         36.3           0.6
+      12    144 CERTIFIED               9.99       2.99      12.95        146.5           3.2
+      16    256 CERTIFIED              17.72       5.52      23.70        498.3          10.5
+    fitted exponents: core ~ M^1.89   frame ~ M^2.77   Bellman-Ford(worst) ~ M^4.04
+    M=4 legitimately reports AMBIGUOUS_BRANCHES: four nodes per side cannot
+    resolve ruling-scale heterogeneity, so two C components stay alive.
+    The O(M^4) curve is the worst-case V*E path solve, not the certification core.
+
+[3/5] Negative-cycle degradation -- non-isometric over-stretch in one corner
+  checks
+    [PASS] abstain_detects_falsification
+    [PASS] abstain_has_cycle_record
+    [PASS] abstain_localized_to_corner
+    [PASS] abstain_partial_certification
+    [PASS] abstain_keeps_sound_envelopes
+    [PASS] abstain_no_false_safety
+    [PASS] relax_converges
+    [PASS] relax_certifies_all
+    [PASS] relax_flags_region
+    [PASS] relax_keeps_sound_envelopes
+    [PASS] relax_no_false_safety
+    [PASS] control_isotropic_not_falsified
+    [PASS] control_no_cycle
+    priors (clean frame)     c2=0.6780  c3=6.1018  gap=3.35e-03  (never calibrated on the test frame)
+    policy=abstain           MODEL_FALSIFIED | certified 76/100 | 2 records
+                             abstained [(5, 5), (5, 6), (5, 7), (5, 8), (6, 5), (6, 6)] ...
+                             verdict=MUST_ABSTAIN (never SEPARATED)
+    policy=relax             MODEL_FALSIFIED / UNIQUE | certified all | 115 edges relaxed | verdict=MUST_ABSTAIN
+    control (isotropic amp)  CERTIFIED | 0 records | certified 100/100
+                             -> the model refuses non-integrability, not curvature
+
+[4/5] Constant cylinder -- both branches spatially constant -> honest ambiguity
+  checks
+    [PASS] status_ambiguous
+    [PASS] c_status_ambiguous
+    [PASS] two_components
+    [PASS] component_contains_qA
+    [PASS] component_contains_qB
+    [PASS] components_separated
+    [PASS] no_false_uniqueness
+    [PASS] envelopes_tight
+    [PASS] fraction_audit_ok
+    [PASS] no_abstentions
+    eigenvalues at a node    ['0.1300', '0.4200']
+    Y12 (oblique)            0.1394
+    component 1              [0.1297000, 0.1303000]  width 6.00e-04  contains q_B=0.1300
+    component 2              [0.4197000, 0.4203000]  width 6.00e-04  contains q_A=0.4200
+    separation               0.289400   (branch gap q_A - q_B = 0.2900)
+    C_interval()             None   -> no false uniqueness claim
+    frame                    13.8 ms
+
+[5/5] Scheme A (first order, C^2) vs scheme B (trapezoid interior, C^3) at M=12
+  checks
+    [PASS] both_certified
+    [PASS] both_unique
+    [PASS] both_audit_ok
+    [PASS] A_budget_sound
+    [PASS] B_budget_sound
+    [PASS] B_budget_tighter
+    [PASS] C_width_same
+    metric                              A              B        A/B
+    mean edge budget w       1.006996e-02   3.904025e-03      2.579
+    max edge budget w        1.826748e-02   1.074817e-02      1.700
+    max drift residual       2.427035e-03   2.360222e-03      1.028
+    residual / budget              0.5817         0.5817      1.000
+    min budget slack         1.697504e-03   1.418808e-03      1.196
+    C interval width            6.000e-04      6.000e-04      1.000
+    certified band (max)        6.000e-04      6.000e-04      1.000
+    core ms (M1-M3)                 13.05          13.95      0.935
+    frame ms (incl. LP)            157.22         162.05      0.970
+    ratio                    w_mean_A/B = 2.579   resid_A/B = 1.028   core_A/B = 0.935
+    reading: B's budget is 2.58x tighter at essentially the same residual, so its
+    premise is stronger (C^3 vs C^2); yet both schemes report the SAME C width,
+    because that width is pinned by the root node's own data interval (2*delta),
+    not by the path machinery -- the graph only ever widens, never narrows.
+
+==================================================================================
+ VERDICT: 5/5 scenarios passed
+==================================================================================

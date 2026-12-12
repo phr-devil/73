@@ -1,0 +1,9 @@
+# ---------------------------------------------------------------------------
+# Byte-exact checkout on every platform.
+#   * -text  -> no EOL conversion: the repository stores exactly the bytes on disk
+#   * diff   -> keep readable line diffs for code review
+# Required, because every result table is a frozen artifact whose SHA-256 is
+# published in SHA256SUMS.txt / docs/SHA256SUMS.txt and checked with sha256sum -c.
+# ---------------------------------------------------------------------------
+* -text
+* diff
