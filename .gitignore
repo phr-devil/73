@@ -6,6 +6,7 @@ __pycache__/
 
 # ---- regenerable 3D FEM sample caches (recompute via problem CLI) --------
 benchmarks/fem3d/cache/
+benchmarks/fem3d/cache/*.pkl
 
 # ---- test / coverage / type-checker caches ------------------------------
 .pytest_cache/
