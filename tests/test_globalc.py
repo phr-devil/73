@@ -30,12 +30,12 @@ def I(a, b=None):
     return (F(a), F(a) if b is None else F(b))
 
 
-def test_unique_component():
+def test_single_component():
     q = [(I(1, F(6, 5)),), (I(F(7, 5), F(17, 10)),)]
     env = _env([0, F(2, 5)], [0, F(2, 5)])
     fams, gc = project_to_constant(q, env, 2)
     # node1 is node0 shifted by 2/5, so both project onto [1, 6/5]
-    assert gc.status == "UNIQUE"
+    assert gc.status == "SINGLE_COMPONENT"
     assert gc.c_set == (I(1, F(6, 5)),)
     assert gc.conflict_node is None
 
@@ -78,7 +78,7 @@ def test_heterogeneous_second_interval_is_excluded():
     fams, gc = project_to_constant(q, env, 2)
     assert fams[0] == [I(1, F(11, 10)), I(0, F(1, 10))]
     assert fams[1] == [I(1, F(11, 10)), I(-F(2, 5), -F(3, 10))]
-    assert gc.status == "UNIQUE"
+    assert gc.status == "SINGLE_COMPONENT"
     assert gc.c_set == (I(1, F(11, 10)),)
 
 
@@ -88,7 +88,7 @@ def test_abstained_node_voids_its_constraint():
     fams, gc = project_to_constant(q, env, 2)
     assert gc.n_abstained == 1
     assert gc.n_constrained == 1
-    assert gc.status == "UNIQUE"
+    assert gc.status == "SINGLE_COMPONENT"
 
 
 def test_empty_row_makes_the_system_infeasible():

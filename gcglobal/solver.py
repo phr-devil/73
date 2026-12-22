@@ -416,7 +416,7 @@ class GCSolver:
         # ------------------------------------------------------------ module 4
         downstream: Optional[DownstreamResult] = None
         marks["module4_ms"] = 0.0
-        if self.opt.kernel is not None and gc.status in ("UNIQUE", "AMBIGUOUS_BRANCHES"):
+        if self.opt.kernel is not None and gc.status in ("SINGLE_COMPONENT", "AMBIGUOUS_BRANCHES"):
             t4 = time.perf_counter()
             G = np.asarray(self.opt.kernel, dtype=float)
             if G.shape != (n, n):

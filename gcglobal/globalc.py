@@ -22,7 +22,7 @@ only the branch whose variation matches the drift keeps a non-empty intersection
 everywhere.
 
 * heterogeneous background curvature -> the second branch drifts away from the
-  envelope and its intersection becomes empty -> **UNIQUE** ``C``;
+  envelope and its intersection becomes empty -> **SINGLE_COMPONENT** ``C``;
 * constant cylinder -> both branches are spatially constant, both stay feasible
   -> **AMBIGUOUS_BRANCHES** with two exactly separated components.
 
@@ -32,7 +32,7 @@ Three outcomes are reported explicitly:
                               explains all nodes); the culprit node is located;
 * ``AMBIGUOUS_BRANCHES``    -- ``C_global`` is a union of several disconnected
                               intervals;
-* ``UNIQUE``                -- one connected interval, handed to
+* ``SINGLE_COMPONENT``                -- one connected interval, handed to
                               :func:`back_substitute`.
 
 A node whose branch is abstained (unreachable across a cut) contributes
@@ -75,7 +75,7 @@ class GlobalConstant:
 
     @property
     def unique_interval(self) -> Optional[Interval]:
-        return self.c_set[0] if self.status == "UNIQUE" else None
+        return self.c_set[0] if self.status == "SINGLE_COMPONENT" else None
 
 
 @dataclass
@@ -167,7 +167,7 @@ def project_to_constant(
     elif len(c_set) > 1:
         status = "AMBIGUOUS_BRANCHES"
     else:
-        status = "UNIQUE"
+        status = "SINGLE_COMPONENT"
 
     gc = GlobalConstant(
         c_set=c_set,

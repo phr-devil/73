@@ -56,13 +56,13 @@ def _opt(scn, moduli=None, **kw):
     return SolveOptions(**base)
 
 
-# ---------------------------------------------------------------- UNIQUE
-def test_clean_field_is_certified_with_a_unique_constant():
+# ---------------------------------------------------------------- SINGLE_COMPONENT
+def test_clean_field_is_certified_with_a_single_component():
     scn = _base()
     res = GCSolver(scn.fresh_field(), _opt(scn)).solve()
 
     assert res.status == "CERTIFIED"
-    assert res.c_status == "UNIQUE"
+    assert res.c_status == "SINGLE_COMPONENT"
     assert len(res.c_set) == 1
     assert not res.abstained_nodes
 
@@ -71,7 +71,7 @@ def test_clean_field_is_certified_with_a_unique_constant():
     assert verify(scn, res)["ok"]
 
 
-def test_unique_constant_needs_no_alignment_assumption():
+def test_single_component_needs_no_alignment_assumption():
     """The removed ``'aligned'`` heuristic is replaced by the intersection.
 
     Both spectral branches are genuinely 2-D heterogeneous here (``iso`` and
@@ -87,7 +87,7 @@ def test_unique_constant_needs_no_alignment_assumption():
     assert res.diagnostics["c_components"] == 1
     assert res.diagnostics["n_branch_intervals"] >= M * M  # both branches offered
     # ... and yet exactly one survives
-    assert res.c_status == "UNIQUE"
+    assert res.c_status == "SINGLE_COMPONENT"
 
 
 # ---------------------------------------------------- AMBIGUOUS_BRANCHES
@@ -178,7 +178,7 @@ def test_isotropic_defect_is_not_falsified():
     res = GCSolver(scn.fresh_field(), _opt(scn)).solve()
 
     assert res.status == "CERTIFIED"
-    assert res.c_status == "UNIQUE"
+    assert res.c_status == "SINGLE_COMPONENT"
     assert not res.falsified
     assert not res.abstained_nodes
 

@@ -1,19 +1,28 @@
-"""Unit tests for module 4: force box, Charnes-Cooper centroid, overload verdict."""
+"""Unit tests for module 4: force box, Charnes-Cooper centroid, overload verdict.
+
+Also covers the exact rational dual certificates (weak duality in Fraction
+arithmetic) and the three-valued physical safety threshold rule.
+"""
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import numpy as np
 import pytest
-from scipy.optimize import minimize
+from scipy.optimize import linprog, minimize
 
 from gcglobal.downstream import (
+    DualCertificate,
     certify,
     certify_centroid,
     certify_centroid_envelope,
     certify_envelope,
     certify_force,
     certify_force_envelope,
+    certify_safety_threshold,
     kernel_envelope,
+    rational_dual_bound,
     validate_envelope,
 )
 
@@ -268,3 +277,154 @@ def test_free_column_of_the_envelope_shows_up_as_unbounded():
     assert fb.status in {"UNBOUNDED", "NUMERICAL"}
     info = validate_envelope(A, B)
     assert info["n_free_columns"] == 3
+
+
+# --------------------------------------------------------------------------- #
+# exact rational dual certificates
+# --------------------------------------------------------------------------- #
+def _truth_problem(K=6, seed=0, rho=0.08, delta_scale=0.05):
+    """A random feasible OE-LP instance plus a *known* feasible exact truth.
+
+    ``A <= M <= B`` (true map inside the enclosure), ``p_true >= 0``, and
+    ``q_true = M p_true`` is enclosed by ``[q_lb, q_ub]`` with a comfortable
+    margin, so ``p_true`` is feasible for the LP in exact rational arithmetic.
+    """
+    rng = np.random.default_rng(seed)
+    M = rng.uniform(0.2, 1.0, size=(K, K))
+    A = M * (1.0 - rho)
+    B = M * (1.0 + rho)
+    p_true = rng.uniform(0.1, 1.0, size=K)
+    q_true = M @ p_true
+    delta = delta_scale * float(np.max(q_true)) + 1e-6
+    lo = np.maximum(q_true - delta, 0.0)
+    hi = q_true + delta
+    truth = sum(Fraction(float(x)) for x in p_true)
+    return A, B, lo, hi, p_true, truth
+
+
+def test_rational_certificate_contains_the_truth_exactly():
+    """``F_LB^cert <= F_true <= F_UB^cert`` in exact Fraction arithmetic."""
+    gaps = []
+    for seed in range(6):
+        A, B, lo, hi, p_true, truth = _truth_problem(K=5, seed=seed)
+        fb = certify_force_envelope(A, B, lo, hi)
+        assert fb.status == "CERTIFIED"
+        assert fb.cert_lb is not None and fb.cert_lb.ok
+        assert fb.cert_ub is not None and fb.cert_ub.ok
+        # the rational certificates must bracket the exact rational truth
+        assert fb.cert_lb.bound <= truth <= fb.cert_ub.bound
+        # the exposed floats are the outward rounding of those Fractions
+        assert Fraction(fb.f_lb) <= truth <= Fraction(fb.f_ub)
+        # float outward rounding: never tighter than the exact rational bound
+        assert fb.f_lb <= float(fb.f_lb_cert)
+        assert fb.f_ub >= float(fb.f_ub_cert)
+        assert fb.cert_lb.gap is not None and fb.cert_lb.gap >= 0.0
+        assert fb.cert_ub.gap is not None and fb.cert_ub.gap >= 0.0
+        gaps.append(fb.cert_ub.rel_gap)
+        g = fb.cert_ub.gap / max(fb.f_ub_lp, 1e-300)
+        assert g < 1e-6, f"duality gap too large: {g}"
+    assert len(gaps) == 6
+
+
+def test_rational_dual_bound_on_hand_solved_lps():
+    """Closed-form optimum = exact rational bound on two tiny LPs."""
+    # min x1 + 2 x2  s.t.  x1 + x2 >= 1 , 0 <= x_i <= 2   ->  optimum 1 (x1=1)
+    A_ub = np.array([[-1.0, -1.0]])
+    b_ub = np.array([-1.0])
+    c = np.array([1.0, 2.0])
+    r = linprog(c, A_ub=A_ub, b_ub=b_ub, bounds=[(0, 2), (0, 2)], method="highs")
+    y = -r.ineqlin.marginals
+    cert = rational_dual_bound(A_ub, b_ub, c, "min", y, lb=np.zeros(2),
+                               ub=np.array([2.0, 2.0]), float_bound=float(r.fun))
+    assert cert.ok and cert.sense == "min"
+    assert cert.bound == Fraction(1)
+    assert cert.scaling == pytest.approx(1.0)
+    assert not cert.fallback_ub
+
+    # max x1 + x2  s.t.  x1 + x2 <= 3 , 0 <= x_i <= 2  ->  optimum 3
+    A2 = np.array([[1.0, 1.0]])
+    b2 = np.array([3.0])
+    c2 = np.array([1.0, 1.0])
+    r2 = linprog(-c2, A_ub=A2, b_ub=b2, bounds=[(0, 2), (0, 2)], method="highs")
+    y2 = -r2.ineqlin.marginals
+    cert2 = rational_dual_bound(A2, b2, c2, "max", y2, lb=np.zeros(2),
+                                ub=np.array([2.0, 2.0]), float_bound=float(-r2.fun))
+    assert cert2.ok and cert2.bound == Fraction(3)
+    assert cert2.bound_out >= 3.0
+
+
+def test_rational_certificate_flags_upper_bound_fallback():
+    """A negative reduced cost on a zero-cost variable is repaired by the box."""
+    # max x1  s.t.  x1 - x2 <= 1 , 0 <= x1, x2 <= 1   ->  true max = 1
+    A = np.array([[1.0, -1.0]])
+    b = np.array([1.0])
+    c = np.array([1.0, 0.0])
+    cert = rational_dual_bound(A, b, c, "max", np.array([1.0]), lb=np.zeros(2),
+                               ub=np.array([1.0, 1.0]), float_bound=1.0)
+    assert cert.ok
+    assert cert.fallback_ub is True
+    # still a valid (conservative) upper bound: max <= 2 in exact arithmetic
+    assert cert.bound == Fraction(2)
+    assert cert.bound_out >= float(cert.bound)
+
+
+def test_rational_certificate_clips_negative_multipliers():
+    """Negative dual multipliers are clipped to zero and counted."""
+    cert = rational_dual_bound(
+        np.array([[1.0, 0.0], [0.0, 1.0]]), np.array([2.0, 3.0]),
+        np.array([1.0, 1.0]), "max", np.array([-0.5, 1.0]),
+        lb=np.zeros(2), ub=np.array([5.0, 5.0]), float_bound=5.0,
+    )
+    assert cert.ok
+    assert cert.n_clipped == 1
+    assert cert.alpha is not None
+    # y = (0, 1) gives x2 <= 3 for x1 <= 5, x2 <= 3?  max x1+x2 <= 5+3 = 8
+    assert cert.bound == Fraction(8)
+
+
+def test_centroid_envelope_certificates_all_closed():
+    A, B, lo, hi, p_true, _ = _truth_problem(K=5, seed=3)
+    xs = np.linspace(0.1, 0.9, 5)
+    ys = np.linspace(0.9, 0.1, 5)
+    d = certify_envelope(A, B, lo, hi, xs, ys)
+    assert d.force.status == "CERTIFIED" and d.centroid.status == "CERTIFIED"
+    assert d.rational_ok
+    assert len(d.centroid.certs) == 4
+    for name, cert in d.centroid.certs.items():
+        assert cert.ok, f"{name}: {cert.message}"
+        assert cert.bound_out is not None
+    # the exact rational bounds bracket the sampled truth centroid
+    s = float(p_true.sum())
+    xc = Fraction(float(p_true @ xs)) / Fraction(s)
+    yc = Fraction(float(p_true @ ys)) / Fraction(s)
+    assert d.centroid.x_lo_cert <= xc <= d.centroid.x_hi_cert
+    assert d.centroid.y_lo_cert <= yc <= d.centroid.y_hi_cert
+
+
+# --------------------------------------------------------------------------- #
+# physical safety threshold (three-valued, decoupled from the ratio band)
+# --------------------------------------------------------------------------- #
+def test_safety_threshold_trichotomy():
+    assert certify_safety_threshold(1.0, 2.0, 2.0) == "CERTIFIED_SAFE"
+    assert certify_safety_threshold(1.0, 2.0, 5.0) == "CERTIFIED_SAFE"
+    assert certify_safety_threshold(2.1, 3.0, 2.0) == "CERTIFIED_UNSAFE"
+    assert certify_safety_threshold(1.0, 3.0, 2.0) == "ABSTAIN"
+    # missing / non-finite input always abstains
+    for bad in ((None, 1.0, 1.0), (1.0, None, 1.0), (1.0, 1.0, None),
+                (float("nan"), 1.0, 1.0), (1.0, float("inf"), 1.0)):
+        assert certify_safety_threshold(*bad) == "ABSTAIN"
+
+
+def test_safety_threshold_is_decoupled_from_the_ratio_band():
+    # wide band (ratio 2) but safely below the threshold -> SAFE
+    assert certify_safety_threshold(10.0, 20.0, 100.0) == "CERTIFIED_SAFE"
+    # tight band (ratio 12/11) but entirely above the threshold -> UNSAFE
+    assert certify_safety_threshold(11.0, 12.0, 10.0) == "CERTIFIED_UNSAFE"
+    # the ratio rule would call the first one "collision" at r_safe = 1.25;
+    # the physical verdict must not care about the ratio at all
+    d = certify_envelope(*_truth_problem(K=5, seed=1)[:2],
+                         *_truth_problem(K=5, seed=1)[2:4],
+                         np.linspace(0, 1, 5), np.linspace(1, 0, 5), r_safe=1.25)
+    assert d.verdict in {"SEPARATED", "COLLISION", "MUST_ABSTAIN"}
+    v = certify_safety_threshold(d.force.f_lb, d.force.f_ub, 10.0 * d.force.f_ub)
+    assert v == "CERTIFIED_SAFE"

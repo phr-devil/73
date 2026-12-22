@@ -5,7 +5,7 @@
 
 Three blocks, in increasing order of "what the solver refuses":
 
-1. a Codazzi-consistent oblique frame  -> ``CERTIFIED`` / ``UNIQUE`` C;
+1. a Codazzi-consistent oblique frame  -> ``CERTIFIED`` / ``SINGLE_COMPONENT`` C;
 2. a constant-curvature cylinder       -> ``AMBIGUOUS_BRANCHES`` (two honest
    components, no guess);
 3. how to plug in *your own* observations, and what a non-integrable frame

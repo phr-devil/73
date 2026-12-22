@@ -99,7 +99,7 @@ def acceptance_oblique_bend(
     checks["gate_ok"] = bool(scn.field.gate.ok)
     checks["status_certified"] = res.status == "CERTIFIED"
     # the whole point of the refactor: unique C with *no* alignment assumption
-    checks["C_unique_without_alignment"] = res.c_status == "UNIQUE" and len(res.c_set) == 1
+    checks["C_single_component_without_alignment"] = res.c_status == "SINGLE_COMPONENT" and len(res.c_set) == 1
     checks["q_covered_100pct"] = audit["covered"] == audit["n_certified"] == M * M
     checks["q_envelope_holds_exact_eigenvalue"] = audit["eigen_gate_ok"] == M * M
     checks["F_covered"] = bool(audit["force_ok"])
@@ -293,7 +293,7 @@ def acceptance_negative_cycle(
         res_a.downstream is None or res_a.downstream.verdict != "SEPARATED"
     )
 
-    checks["relax_converges"] = res_b.status == "MODEL_FALSIFIED" and res_b.c_status == "UNIQUE"
+    checks["relax_converges"] = res_b.status == "MODEL_FALSIFIED" and res_b.c_status == "SINGLE_COMPONENT"
     checks["relax_certifies_all"] = len(res_b.abstained_nodes) == 0
     checks["relax_flags_region"] = len(res_b.relaxed_edges) > 0
     checks["relax_keeps_sound_envelopes"] = bool(audit_b["ok"])
@@ -370,7 +370,7 @@ def acceptance_constant_cylinder(
     checks["component_contains_qA"] = bool(contains_a)
     checks["component_contains_qB"] = bool(contains_b)
     checks["components_separated"] = bool(len(comps) == 2 and sep > 0.0)
-    checks["no_false_uniqueness"] = res.c_interval() is None
+    checks["no_false_single_component"] = res.c_interval() is None
     checks["envelopes_tight"] = all((hi - lo) <= 4.0 * delta_tot for lo, hi in comps)
     checks["fraction_audit_ok"] = bool(audit["ok"])
     checks["no_abstentions"] = len(res.abstained_nodes) == 0
@@ -429,7 +429,7 @@ def compare_schemes(
     A, B = out["A"], out["B"]
     checks = {
         "both_certified": A["status"] == B["status"] == "CERTIFIED",
-        "both_unique": A["c_status"] == B["c_status"] == "UNIQUE",
+        "both_single_component": A["c_status"] == B["c_status"] == "SINGLE_COMPONENT",
         "both_audit_ok": bool(A["audit_ok"]) and bool(B["audit_ok"]),
         # each scheme's budget must dominate its own drift residual (soundness
         # of the premise the envelope is built on)

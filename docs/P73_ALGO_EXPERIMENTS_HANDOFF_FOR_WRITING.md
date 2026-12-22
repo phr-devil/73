@@ -28,7 +28,7 @@ GC-Global 是一个**全局认证（certification）求解器**：输入是一�
 三句话概括论文卖点：
 
 1. **可认证性来自数据，不来自假设**：分量级 Codazzi 差分给出与谱分支无关的单一漂移，
-   于是"选哪一支特征值"变成 `C` 空间求交的**结果**（`UNIQUE` / `AMBIGUOUS_BRANCHES`），
+   于是"选哪一支特征值"变成 `C` 空间求交的**结果**（`SINGLE_COMPONENT` / `AMBIGUOUS_BRANCHES`），
    而不是需要额外输入的 `aligned` 启发式。
 2. **证书是双层的，且两层都出声**：M1–M3 用精确有理数算术守住"张量 → 幅值"这一层；
    M4 用 HiGHS 线性规划守住"幅值 → 任务量"这一层，并在模型不可信时**拒答**而不是猜。
@@ -97,7 +97,7 @@ envelope:  q_u ∈ [C + L(u), C + U(u)]              # one envelope, branch-free
 for each node u, each live branch k:
     C must lie in  Q_{u,k} ⊖ [L(u), U(u)] = [lo_k − U(u), hi_k − L(u)]
 C_set ← ⋂_u ( ⋃_k  that interval )                 # union per node, intersection across nodes
-status ∈ {UNIQUE, AMBIGUOUS_BRANCHES, INFEASIBLE}
+status ∈ {SINGLE_COMPONENT, AMBIGUOUS_BRANCHES, INFEASIBLE}
 for each node u:  q_u ← Q_{u,k} ∩ (C_set + [L(u), U(u)])   # back-substitution
 abstained / unreachable node → (−∞,+∞): drop the constraint (sound), never a partial box
 
@@ -117,7 +117,7 @@ if any node was falsified/relaxed:  SEPARATED → MUST_ABSTAIN     # 禁止假�
 |---|---|---|---|---|
 | M1 精确门禁 | `ok` / `GATE_FAILED` | 任一支的精确判据失败 | 数值前端与精确后端不一致，或 `δ_tot` 太小 | 前置门禁失败即整体拒答，绝不继续 |
 | M2 一致性 | `healthy` / `NegativeCycle` | plaquette 环量 > 四边预算之和 | 观测**不可积**（非 Codazzi） | 这不是数值噪声，是模型被证伪 |
-| M3 全局常数 | `UNIQUE` | `C_set` 单连通 | 唯一共模幅值 | 主结果 |
+| M3 全局常数 | `SINGLE_COMPONENT` | `C_set` 单连通 | 唯一共模幅值 | 主结果 |
 | M3 | `AMBIGUOUS_BRANCHES` | `C_set` 为多个分离区间 | 两支都空间常值（如常数柱面），数据本身不可分辨 | 诚实歧义，**不是**失败 |
 | M3 | `INFEASIBLE` | `C_set` 为空 | 没有任何单一 `C` 能解释全部节点 | 定位到冲突节点 |
 | 整体 | `CERTIFIED` | 门禁通过、无证伪、`C` 已解 | 幅值层出证书 | |
@@ -352,7 +352,7 @@ iso = c_iso · m(x) · (W p)_x ,   dev = c_dev · (W₂ p)_x ≥ 0        # 两�
 |---|---|
 | 先验（干净帧标定） | `c₂=0.6780`、`c₃=6.1018`、`gap=3.35e−03`（**从未在待测帧上标定**） |
 | `policy=abstain` | `MODEL_FALSIFIED`；认证 **76/100**；2 条记录；弃权点局部化 `(5,5),(5,6),(5,7),(5,8),(6,5),(6,6)…`；verdict `MUST_ABSTAIN`（**从不** `SEPARATED`） |
-| `policy=relax` | `MODEL_FALSIFIED` / `UNIQUE`；全部认证；**115 条边**被放宽；verdict `MUST_ABSTAIN` |
+| `policy=relax` | `MODEL_FALSIFIED` / `SINGLE_COMPONENT`；全部认证；**115 条边**被放宽；verdict `MUST_ABSTAIN` |
 | 对照（纯各向同性幅值） | `CERTIFIED`；0 条记录；**100/100** 认证 |
 
 读法：**模型拒绝的是"不可积性"，不是曲率本身**——纯幅值拉伸是梯度、永远可积，不会被误判。
@@ -589,7 +589,7 @@ Codazzi 图**永远**看不见这类非等距。`zeta`/`w_e` 机制对它完全�
 
 | 图 | 主题 | 数据文件 | 关键列 | 筛选 | 呈现 |
 |---|---|---|---|---|---|
-| **Fig. 1** | 算法总览（示意图 + 三态状态机） | 无（手绘/draw.io）；数值注释取自 `docs/acceptance_run_2026-12-12.txt` | — | — | 四模块方块图；M1→M4 箭头；在 M3 处分叉出 `UNIQUE/AMBIGUOUS/INFEASIBLE`；在 M4 处分叉出 `SEPARATED/COLLISION/MUST_ABSTAIN`；旁注 `2δ_tot` 钳制与 `r_safe` |
+| **Fig. 1** | 算法总览（示意图 + 三态状态机） | 无（手绘/draw.io）；数值注释取自 `docs/acceptance_run_2026-12-12.txt` | — | — | 四模块方块图；M1→M4 箭头；在 M3 处分叉出 `SINGLE_COMPONENT/AMBIGUOUS/INFEASIBLE`；在 M4 处分叉出 `SEPARATED/COLLISION/MUST_ABSTAIN`；旁注 `2δ_tot` 钳制与 `r_safe` |
 | **Fig. 2** | 规模与成本分解 | `docs/acceptance_run_2026-12-12.txt`（§2 表）+ `benchmarks/composite_raw_results.csv` | `M`、`core`、`LP`、`BF(worst)`；复合用 `frame_ms`、`core_ms` | acceptance §2 全表；复合取 `method in {GC-A}` 的每帧均值 | 左：双对数 `core` vs `M`（斜率 1.89）与 `BF(worst)` vs `M`（斜率 4.04）；右：堆叠柱（M1 / M2–M3 / M4），突出 M=16 时 LP≈21×core |
 | **Fig. 3** | 裸壳：标量化消融与 OE-LP 升级 | `benchmarks/gauge_ablation.csv` vs `benchmarks/gauge_ablation_v2.csv`；根因用 `benchmarks/diagnostics/_diag_gauge_miss.csv` | v1/v2：`F_covered`、`F_width_rel`、`force_status`、`F_true`、`F_lb`；诊断：`resid_over_delta`、`n_nodes_outside_box`、`miss_side` | 按 `regime` 分面；v1 只画 `F_covered` 非空的帧 | 上：每帧 `F_LB/F_true` 散点（v1 红=虚假安全、v2 蓝），水平线 1.0；下：带宽箱线图 v1 vs v2；右侧小图：`resid/δ` vs 出界节点数（证明漏检机理） |
 | **Fig. 4** | Prop 2：42 点闭环 | `benchmarks/noniso_prop2_comparison.csv` | `eps_stretch`、`K_max`、`F_true`、`naive_F_LB`、`naive_F_UB`、`naive_false_safe`、`prop2_F_LB`、`prop2_F_UB`、`prop2_delta` | 全部 42 点 | 左：`F_LB/F_true`（naive，热力图 6×7，>1 用红，标出 2832.8× 与 2338.6×）；右：同一 6×7 网格上 prop2 的 `resid/δ`（全部 <0.4）；叠加向量：11 个 FS 点 → 全转 ABSTAIN |
@@ -796,3 +796,195 @@ sha256sum -c docs/SHA256SUMS.txt
 
 *本交接书基于仓库现状只读整理；如论文写作中发现任何数字与本文件不符，请以冻结 CSV 为准，
 并回填本文件。*
+
+---
+
+## 8. V2.0 增补（形式化证书闭合、Joint LP 诊断、安全判据重构）
+
+> 本节为 V2.0 升级后的增补，**所有旧冻结 CSV 逐字节不变**；新增数据见
+> `benchmarks/joint_lp_diagnostic.csv`、`benchmarks/joint_lp_diagnostic_summary.csv`、
+> `benchmarks/safety_threshold_curve.csv`，代码见 `gcglobal/downstream.py`（有理对偶证书）、
+> `gcglobal/jointlp.py`（联合外包络 LP）。测试数 89 → **103 passed**。
+
+### 8.1 端到端有理对偶证书
+
+- `rational_dual_bound(A_ub, b_ub, c, sense, y, lb, ub, A_eq, b_eq, y_eq)` 把 HiGHS 的
+  `-marginals` 精确转成 `Fraction`：负分量截断（`n_clipped`），在精确有理数域检验
+  `c_eff + λ·Aᵀy ≥ 0` 并取可行 λ 区间内最接近 1 的缩放（`scaling`）；对零代价变量的舍入负 reduced
+  cost 使用逐变量上界恒等式 `min_{lb≤z≤ub} gᵀz = Σ_j min(g_j lb_j, g_j ub_j)`（`fallback_ub=True`）。
+  返回的 `DualCertificate.bound` 是精确 `Fraction` 弱对偶界，对外暴露的 `f_lb/f_ub` 为 `nextafter`
+  外向取整（`bound_out`），`gap`/`rel_gap` 为浮点 LP 最优值与严格证书的差。
+- 力 LP 的两个界与 Charnes–Cooper 质心 LP 的四个界**全部**带证书；`DownstreamResult.rational_ok`
+  只在 6 个证书全部 `ok` 时为 True。
+- 实测 duality gap（复合皮肤 60 帧）：分层力 LP `rel_gap` 中位 7.9e-5（max 3.6e-3）；联合 LP
+  中位 7.2e-3（max 3.4e-2，来自 64 个零代价 q 变量的上界修正项）；质心 4 个证书 ≤1e-15。
+- 单元测试 `tests/test_downstream.py`：6 个随机可行 OE-LP 实例上逐例精确验证
+  `F_LB^cert ≤ F_true ≤ F_UB^cert`（`Fraction` 比较，非浮点容差）；两个手算小 LP 上证书等于闭式最优值
+  （1 与 3）；`fallback_ub`、`n_clipped`、质心 4 证书均有用例。
+
+### 8.2 Joint LP 带宽诊断（复合皮肤 A/B，30 test 帧，M=8）
+
+`benchmarks/joint_lp_diagnostic.py` 在同一标定、同一 30 帧上比较四方案（`F_UB/F_LB` 中位，
+括号内为认证帧覆盖率）：
+
+| regime | Layered OE-LP | Joint LP | +1 Anchor | Bilayer Differential |
+|---|---|---|---|---|
+| A | 9.14 (30/30) | 9.28 (30/30) | 7.53 (24/30=80 %) | 6.68 (30/30) |
+| B | 6.03 (30/30) | 6.07 (30/30) | 5.16 (25/30=83 %) | 4.85 (30/30) |
+
+要点（可直接写入 Discussion）：
+1. **Joint LP 与 Layered 的 LP 最优值在 1e-13 内逐帧相同**；联合 LP 的图差分约束完全非激活
+   （`w_e ≈ 4.04 δ_tot`，包络宽度中位 0.31–0.35 ≈ `28×2δ_tot`），模块 3 的 `C` 区间
+   `[0, ~6.8e-3]` 不收紧任何节点括号（`q_backsub ≡ q_sets`）。因此 6–9 倍带宽**不是分层盒式包络
+   丢失相关性**，而是单层静态观测在 `δ_tot/q_max = 0.356 (A) / 0.266 (B)` 下的信息论极限。
+   Joint LP 的认证比略高（9.28 vs 9.14）纯粹来自其零代价 q 块的有理证书间隙（`rel_gap` 中位 0.7 %）。
+2. **+1 Anchor**：按字面在无载角点施加 `q(u_ref)=0` 在 **60/60 帧全部 INFEASIBLE**
+   （标定核严格正：`min G0 = 0.046`，任意 `p>0` 都会在角点产生正幅值，与其它节点的正下界冲突）。
+   改用同角点的实测幅值做单点精确锚（误差 < 0.83 δ_tot，B 中位 < 0.19 δ_tot）在 49/60 帧可行
+   （11 帧角点读数被整流为 0 而不可行）、认证帧覆盖 100 %，比值中位由 9.14→7.53 (A)、6.03→5.16 (B)。
+   常数柱面（C 空间）消歧效果：在根节点锚 `C=0` 使 C 区间宽度由 6.2e-3 降到 1.6e-13，
+   但节点括号平均只收缩 **1.6 %**（53/60 帧可行，其余 7 帧 C 集不含 0）——即常数模态不是瓶颈。
+3. **Bilayer Differential**：取 `ζ_± = ±t/2` 两面的对称均值以消去线性曲率项 `−ζ b`，均值通道
+   自标定核与半径 `δ_b`（`δ_b/δ = 1.0025 (A) / 1.071 (B)`）。主模型间隙仍是软层曲率调制
+   （对 ζ 偶对称）、不能被对称化消除，故带宽仅小幅改善（9.14→6.68 (A)、6.03→4.85 (B)）；
+   该方案需要两只传感层，属于信息预算更高的上界参考。
+4. 单帧认证耗时（不含数据生成；中位，A/B 合并）：Layered ~98 ms（其中模块 4 约 90 ms）、
+   Joint ~106 ms（LP 13 ms + 证书 89 ms）、Anchor ~100 ms、Bilayer ~31 ms（仅幅值 + OE-LP，
+   无图/无精确门）。每帧 6 个有理证书的耗时约 80–90 ms（占总时长主要部分）。
+
+### 8.3 物理安全阈值（`certify_safety_threshold`）
+
+- 原 `F_UB/F_LB ≤ r_safe`（`SEPARATED/COLLISION/MUST_ABSTAIN`）改称**分离带判据**；物理判定为
+  `F_UB ≤ F_safe → CERTIFIED_SAFE`、`F_LB > F_safe → CERTIFIED_UNSAFE`、其余 `ABSTAIN`。
+- 状态重命名：单连通带噪分支标签 `UNIQUE` → `SINGLE_COMPONENT`（代码、检查键、测试全量同步；
+  全仓无 `UNIQUE` 残留）。
+- 扫描结果（`benchmarks/safety_threshold_curve.csv`，A/B 各 30 test 帧，
+  `F_safe/F_true ∈ {0.5,0.8,1.0,1.5,2.0,3.0,5.0,10.0}`）：
+  - `F_safe/F_true ≤ 1.5`：接受率 0（`≤0.8` 时检出率 0–0.067，`1.0/1.5` 时全弃权）；
+  - `≥ 2.0`：接受率随阈值上升（A: 0.067/0.467/0.900/1.000；B: 0.133/0.800/0.967/1.000），
+    `ABSTAIN` 相应下降；
+  - **凡有接受时真实虚假安全率均严格为 0.000**；0 接受时按要求记 `N/A`（不记 0）；
+  - 所有 60 帧的认证带均覆盖 `F_true`（`n_covered = 30/30`）。
+
+> 写作提示：三值物理安全判定与 `r_safe` 分离带必须分开陈述；不要把"窄带"当作"安全"。
+
+## 9. 独立 3D 实体超弹性双层 FEM 验证（阶段 3 收官）
+
+> 本节为面向 CMAME/JMPS 的**独立物理验证**：彻底弃用浅壳假设，改用自建 27 节点 Q2 六面体
+> 三维实体有限元（`benchmarks/fem3d/solid_fem_q2.py`，总拉格朗日可压缩 Neo-Hookean，
+> 稀疏牛顿 + 回溯线搜索），与 `gcglobal` 内部方程完全隔离。环境无 dolfinx/skfem/calculix，
+> 故采用纯 scipy 稀疏实现。所有旧冻结 CSV 逐字节不变；新增数据见 `benchmarks/fem3d/*.csv`。
+> 测试数 103 → **110 passed**。
+
+### 9.1 模型与观测协议
+
+- **双层实体**：底层高模量近不可拉伸弹性背板（`t_b=0.04`, `E_b=100`, `ν_b=0.30`, 2 层 Q2），
+  表层低模量 Neo-Hookean 软层（`t_s=0.10`, `E_s=1`, `ν_s=0.35`, 3 层 Q2），真实三维泊松效应
+  与厚度剪切。底面固定 + 大挠度背景弯曲位移边界，顶面 8×8 高斯压头法向压强载荷。
+- **观测**：从表层 Gauss 点直接提取 3D Green–Lagrange 应变张量面内 2×2 分量
+  `Y=(E11,E12,E22)`，在固定 8×8 传感器网格上读出（加载增量，扣除预弯参考态）。
+- **三工况**：A 变曲率弯曲、B 波浪变号曲面、C 柱面/非等距拉伸；每工况 **100 测试帧**
+  （80 随机 + 20 对抗，对抗含极端姿态、过载、双/三压头）+ **40 离线标定帧**，严格隔离。
+  标定得到 `G0`（NNLS 拟合的可加核）、`δ_tot`、`c2/c3`、双层差分通道 `Gb/δ_b`。
+- **标定半径**：`δ_tot = 1.5·max|q_FEM − G0·p| + 3σ`，`σ=0.3%·q_target`，在 12 个
+  **近名义曲率帧**（`b mod∈[0.95,1.05]`）上标定；三工况 `δ/q_max = 0.66 / 0.35 / 0.60`。
+
+### 9.2 网格收敛与反力守恒（`mesh_convergence.csv`，15 行 = 3 工况 × 5 网格）
+
+同一物理帧在 nx=8/12/16/20/24 五套嵌套 Q2 网格上求解，相对参考网格 nx=24 的误差：
+
+| 工况 | finer(20) 主应变峰值误差 | finer(20) 全场 L2 应变 | 支座反力 `R_z` 相对误差 | 反力守恒 `\|R+F\|/\|F\|` |
+|---|---|---|---|---|
+| A | 0.52 % | 1.37 % | 5.2e-15 | 1.1e-12 |
+| B | 0.74 % | 1.62 % | 4.5e-15 | 3.0e-13 |
+| C | 0.55 % | 1.36 % | 6.3e-15 | 5.6e-13 |
+
+- **收敛判据**：观测主应变峰值（所有反演方法实际读取的标量）误差全 < 1 %，支座反力相对
+  误差 < 1e-12，反力守恒 < 1e-12。收敛阶约 2（Q2 理论阶）。
+- **诚实局限**：全场张量 L2 误差在 B 工况为 1.62 %，主导来源是 8×8 传感器最外圈角点的
+  边界层（角点约 3–5 %，内点 ≤1 %）；这是真实离散效应，不掩盖。粗网格（8/12/16）的
+  峰值误差 1.6–5.4 %，`converged_lt_1pct` 列如实标 False，仅渐近带（20/24）标 True。
+
+### 9.3 七方法公平几何消融（`fem3d_ablation_summary.csv`，21 行 = 3 工况 × 7 方法）
+
+同一测试帧、同一标定、同一真值；`F_safe = F_nominal`（标称载荷），覆盖率 95 % CI 为 Wilson：
+
+| 工况 | 方法 | 覆盖率 [95%CI] | F_UB/F_LB 中位 | 虚假安全率 | 接受率 | 中位耗时 |
+|---|---|---|---|---|---|---|
+| A | No-Geom Robust LP | 1.00 [0.96,1.00] | 12.4 | 0 | 0 | 20.6 ms |
+| A | Gauss-Only | 1.00 [0.96,1.00] | 26.3 | 0 | 0 | 25.9 ms |
+| A | GC-Global | 1.00 [0.96,1.00] | 26.3 | 0 | 0 | 68.0 ms |
+| A | GC-Global + Anchor | 1.00 [0.96,1.00] | 24.2 | 0 | 0 | 172 ms |
+| A | Bilayer Differential | 1.00 [0.96,1.00] | 12.7 | 0 | 0 | 20.4 ms |
+| A | NLS | 0.69 [0.59,0.77] | 1.31 | 0.033 | 0.30 | 3.0 ms |
+| A | MLP-Conformal | 0.75 [0.66,0.82] | 7.23 | 0 | 0 | 0.19 ms |
+| B | No-Geom Robust LP | 0.99 [0.94,1.00] | 5.18 | 0 | 0 | 20.4 ms |
+| B | Gauss-Only | 1.00 [0.96,1.00] | 47.1 | 0 | 0 | 24.9 ms |
+| B | GC-Global | 1.00 [0.96,1.00] | 47.1 | 0 | 0 | 65.0 ms |
+| B | GC-Global + Anchor | 0.86 [0.78,0.92] | 27.4 | **0.182** | 0.33 | 155 ms |
+| B | Bilayer Differential | 0.99 [0.94,1.00] | 5.24 | 0 | 0 | 20.1 ms |
+| B | NLS | 0.83 [0.74,0.89] | 1.49 | 0.068 | 0.59 | 2.5 ms |
+| B | MLP-Conformal | 0.87 [0.79,0.92] | 13.9 | 1.0 (n=1) | 0.01 | 0.17 ms |
+| C | No-Geom Robust LP | 1.00 [0.96,1.00] | 14.3 | 0 | 0 | 20.4 ms |
+| C | Gauss-Only | 1.00 [0.96,1.00] | 90.2 | 0 | 0 | 25.3 ms |
+| C | GC-Global | 1.00 [0.96,1.00] | 90.2 | 0 | 0 | 64.2 ms |
+| C | GC-Global + Anchor | 1.00 [0.96,1.00] | 54.6 | 0 | 0 | 161 ms |
+| C | Bilayer Differential | 1.00 [0.96,1.00] | 14.4 | 0 | 0 | 20.2 ms |
+| C | NLS | 0.40 [0.31,0.50] | 1.21 | 0.194 | 0.36 | 3.1 ms |
+| C | MLP-Conformal | 0.88 [0.80,0.93] | 7.71 | 0 | 0 | 0.18 ms |
+
+### 9.4 诚实结论与口径审计（写 Discussion 时务必保留）
+
+1. **`GC-Global` 与 `Gauss-Only` 数值逐帧相同，不是缺陷**。三工况全部 `CERTIFIED`、
+   `SINGLE_COMPONENT`、64/64 节点认证、0 松弛边、0 弃权：预弯实体在名义切线处的
+   Codazzi 图约束非激活（`C` 区间不收紧任何节点括号），故模块 1 谱集经 OE-LP 即为
+   全管线结果。这与 §8.2 复合皮肤基准的"图约束非激活"结论一致——**带宽是单层静态观测的
+   信息论极限，不是分层盒式包络丢弃相关性**。
+2. **`No-Geom` 比 `GC-Global` 窄的根因是口径差异，不是几何强度**。`δ_tot` 是在标量主应变
+   峰值层面标定的；`No-Geom` 把它施加到标量 `q`（`q±δ`，截断 0），而 `Gauss-Only/GC-Global`
+   把同一数值施加到张量分量 `Y11/Y12/Y22` 再经 2×2 谱传播（`TensorField.q_sets`），后者在
+   更多节点把下界推到 0（例如 A 工况 64/64 vs 54/64），使 `F_LB` 趋零、比值放大，而
+   `F_UB` 两者完全一致。因此两组 `F_UB/F_LB` **不可直接横向比较**；公平指标是覆盖率与
+   虚假安全率（两者均 100 % / 0）。此项已在 `benchmarks/fem3d/ablation.py` 模块 docstring
+   明确标注。
+3. **`δ_tot` 未覆盖全部大曲率干扰**。标定在近名义曲率（`b mod 0.95–1.05`）上完成；测试域
+   含 `mod 0.6–1.4` 与对抗过载。实测 `模型残差/δ`：A 中位 0.44/max 0.78（全在 δ 内），
+   B 中位 0.53/max **3.98**、16 % 帧超 δ，C 中位 0.54/max 1.31、3 % 帧超 δ。这是六方法
+   **共享的标定局限**（B 工况 No-Geom 覆盖率 0.99 即由此而来），不是某一方法的实现错误。
+   若要消除，需在标定池加入大曲率极值帧并重标 `δ`——留作后续工作。
+4. **B 工况远场锚点误设**：`GC-Global + Anchor` 取观测幅值最小的角点作"无载锚"并钉在其
+   实测值。在波浪变号曲面上，角点本身承受非零曲率应变，锚值不再可信：覆盖率由 1.00 降到
+   0.86、虚假安全率 **0.182**（接受 33 帧中 6 帧真值超过 `F_safe` 却被判安全）。对照 §8.2
+   复合皮肤基准（锚点降低带宽且零虚假安全），说明**远场锚点方法对曲面符号变化不鲁棒**，
+   是负结果，须如实写入 Limitations。
+5. **NLS 区间最窄但不安全**：`F_UB/F_LB` 中位 1.21–1.49，但覆盖率仅 0.40–0.83 且三工况
+   均出现虚假安全（0.033–0.194）；`MLP-Conformal` 覆盖 0.75–0.88、B 工况唯一接受帧即
+   虚假安全。区间法（前 5 种）以"全弃权换零虚假安全"——在 `F_safe=F_nominal` 时接受率全 0，
+   这是保守性而非失效。
+
+### 9.5 物理安全阈值扫描（`fem3d_safety_curve.csv`）
+
+`F_safe/F_true ∈ {0.5,0.8,1.0,1.5,2.0,3.0,5.0,10.0}`，每 regime×方法 8 点：
+
+| 阈值 | 区间法（前 5 种） | NLS / MLP-Conformal |
+|---|---|---|
+| 1.0 | 全部 ABSTAIN（接受 0，虚假安全 N/A） | 接受 0.12–0.49，虚假安全 0 |
+| 2.0 | 接受 0.26–0.84，虚假安全 0 | 接受 0.67–1.00，虚假安全 0 |
+| 5.0 | 接受 0.94–1.00，虚假安全 0 | 接受 1.00，虚假安全 0 |
+
+> 写作提示：3D 实体基准再次确认 §8.3 的三值物理安全判定语义——`F_safe/F_true≤1` 时
+> 认证方法选择弃权而非冒险接受；"窄带"（NLS）不等于"安全"；跨方法比较区间宽度前必须先
+> 统一 `δ` 的施加口径（标量峰值 vs 张量盒）。
+
+### 9.6 复现命令与产物
+
+```bash
+python -m benchmarks.fem3d.problem --regimes A,B,C --nx 12 --workers 6   # 生成缓存样本
+FEM3D_WORKERS=6 python -m benchmarks.fem3d.mesh_convergence             # mesh_convergence.csv
+python -m benchmarks.fem3d.ablation                                     # ablation/safety CSV
+python -m pytest tests -q                                               # 110 passed
+```
+
+产物：`benchmarks/fem3d/mesh_convergence.csv`、`fem3d_ablation_raw.csv`、
+`fem3d_ablation_summary.csv`、`fem3d_safety_curve.csv`；缓存 `benchmarks/fem3d/cache/regime_*.pkl`
+（未纳入 git，可现场重算）。`docs/SHA256SUMS.txt` 已纳入全部 fem3d CSV。

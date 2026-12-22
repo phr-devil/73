@@ -18,7 +18,7 @@ def test_oblique_nonuniform_bend_covers_truth():
     """37 deg oblique, non-uniform, M=12 -- unique C with *no* alignment option."""
     r = acceptance_oblique_bend()
     assert r["ok"], r["failures"]
-    assert r["checks"]["C_unique_without_alignment"]
+    assert r["checks"]["C_single_component_without_alignment"]
     assert r["metrics"]["audit"]["covered"] == r["metrics"]["M"] ** 2
     assert r["metrics"]["C_components"] == 1
 
@@ -52,7 +52,7 @@ def test_negative_cycle_degrades_gracefully():
 def test_scheme_A_vs_B_comparison():
     r = compare_schemes()
     assert r["ok"], r["failures"]
-    assert r["checks"]["both_certified"] and r["checks"]["both_unique"]
+    assert r["checks"]["both_certified"] and r["checks"]["both_single_component"]
     assert r["checks"]["B_budget_tighter"]
     assert r["checks"]["C_width_same"]
     assert r["ratio"]["w_mean_A_over_B"] > 1.5

@@ -1,0 +1,17 @@
+regime,F_safe_over_F_true,n_frames,n_covered,n_accept_safe,n_certified_unsafe,n_abstain,accept_rate,unsafe_detect_rate,abstain_rate,false_safe_rate,n_truly_unsafe,n_false_safe,n_truly_safe,false_alarm_rate,note
+A,0.5,30,30,0,1,29,0.0,0.03333333333333333,0.9666666666666667,N/A,30,0,0,N/A,no CERTIFIED_SAFE decisions; false-safe rate undefined (N/A)
+A,0.8,30,30,0,0,30,0.0,0.0,1.0,N/A,30,0,0,N/A,no CERTIFIED_SAFE decisions; false-safe rate undefined (N/A)
+A,1.0,30,30,0,0,30,0.0,N/A,1.0,N/A,0,0,30,0.0,no CERTIFIED_SAFE decisions; false-safe rate undefined (N/A)
+A,1.5,30,30,0,0,30,0.0,N/A,1.0,N/A,0,0,30,0.0,no CERTIFIED_SAFE decisions; false-safe rate undefined (N/A)
+A,2.0,30,30,2,0,28,0.06666666666666667,N/A,0.9333333333333333,0.0,0,0,30,0.0,
+A,3.0,30,30,14,0,16,0.4666666666666667,N/A,0.5333333333333333,0.0,0,0,30,0.0,
+A,5.0,30,30,27,0,3,0.9,N/A,0.1,0.0,0,0,30,0.0,
+A,10.0,30,30,30,0,0,1.0,N/A,0.0,0.0,0,0,30,0.0,
+B,0.5,30,30,0,2,28,0.0,0.06666666666666667,0.9333333333333333,N/A,30,0,0,N/A,no CERTIFIED_SAFE decisions; false-safe rate undefined (N/A)
+B,0.8,30,30,0,0,30,0.0,0.0,1.0,N/A,30,0,0,N/A,no CERTIFIED_SAFE decisions; false-safe rate undefined (N/A)
+B,1.0,30,30,0,0,30,0.0,N/A,1.0,N/A,0,0,30,0.0,no CERTIFIED_SAFE decisions; false-safe rate undefined (N/A)
+B,1.5,30,30,0,0,30,0.0,N/A,1.0,N/A,0,0,30,0.0,no CERTIFIED_SAFE decisions; false-safe rate undefined (N/A)
+B,2.0,30,30,4,0,26,0.13333333333333333,N/A,0.8666666666666667,0.0,0,0,30,0.0,
+B,3.0,30,30,24,0,6,0.8,N/A,0.2,0.0,0,0,30,0.0,
+B,5.0,30,30,29,0,1,0.9666666666666667,N/A,0.03333333333333333,0.0,0,0,30,0.0,
+B,10.0,30,30,30,0,0,1.0,N/A,0.0,0.0,0,0,30,0.0,

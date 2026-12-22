@@ -7,7 +7,7 @@ only the *budget* changes:
 ``naive``   ``delta = delta_iso``, calibrated on the ``eps = 0`` nominal frame.
             This is the arm that produced the 159x confident false positive
             (``F_LB = 1.72e-3`` against ``F_true = 1.08e-5``, status
-            ``CERTIFIED``, ``c_status = UNIQUE``, verdict ``SEPARATED``).
+            ``CERTIFIED``, ``c_status = SINGLE_COMPONENT``, verdict ``SEPARATED``).
 ``prop2``   the T-line Proposition 2 budget
 
                 delta_noniso = delta_iso + eps + |zeta| sqrt(K_max) (1 + 2 eps)

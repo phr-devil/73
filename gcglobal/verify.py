@@ -67,7 +67,7 @@ def verify(
     # ------------------------------------------------------------- C coverage
     c_true = Fraction(float(q_true[0]))
     c_ok = True
-    if result.c_status in ("UNIQUE", "AMBIGUOUS_BRANCHES"):
+    if result.c_status in ("SINGLE_COMPONENT", "AMBIGUOUS_BRANCHES"):
         c_ok = point_in(result.c_set, c_true)
         if not c_ok:
             failures.append(f"root truth {float(c_true):.6g} outside C_global")

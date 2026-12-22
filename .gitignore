@@ -4,6 +4,9 @@ __pycache__/
 *$py.class
 *.so
 
+# ---- regenerable 3D FEM sample caches (recompute via problem CLI) --------
+benchmarks/fem3d/cache/
+
 # ---- test / coverage / type-checker caches ------------------------------
 .pytest_cache/
 .cache/
